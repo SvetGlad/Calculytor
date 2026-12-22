@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Расчёт даты выхода на пенсию</title>
+  <style>
+    /* Фирменная палитра в стиле информационно-правового портала ilex.by */
+    :root {
+      --bg: #f2f4f7;
+      --surface: #ffffff;
+      --surface-muted: #f7f9fb;
+      --border: #dce2e8;
+      --border-strong: #c5ced8;
+      --text: #1f2937;
+      --text-secondary: #435061;
+      --text-muted: #5b6675;
+      --accent: #0057a3;         /* фирменный глубокий синий ilex.by */
+      --accent-dark: #00407a;
+      --accent-soft: #e8f1fa;
+      --accent-border: #b8d4f0;
+      --orange: #f37021;         /* фирменный янтарно-оранжевый ilex.by */
+      --orange-dark: #d95e14;
+      --orange-soft: #fff4ec;
+      --orange-border: #fbd3b6;
+      --success-bg: #edf7f0;
+      --success-text: #1e7e34;
+      --success-border: #c3e6cb;
+      --warn-bg: #fff9eb;
+      --warn-text: #7c5206;
+      --warn-border: #ecd69f;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px 16px 56px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: var(--text);
+      background-color: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    /* Шапка страницы */
+    .page-header {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rubric {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--orange-dark);
+      background: var(--orange-soft);
+      border: 1px solid var(--orange-border);
+      border-radius: 999px;
+    }
+
+    .page-header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 3.6vw, 28px);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .page-header p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+      max-width: 680px;
+    }
+
+    /* Карточки секций */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 22px 26px;
+      }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      margin: -8px 0 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Выделенная карточка итогового результата */
+    .result-card {
+      border-color: var(--accent-border);
+      border-top: 3px solid var(--accent);
+      background: var(--surface);
+    }
+
+    .result-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .result-kicker {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--accent);
+    }
+
+    .result-person {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .result-person strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .result-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (min-width: 640px) {
+      .result-layout {
+        grid-template-columns: 1.15fr 1fr;
+      }
+    }
+
+    .result-primary {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .result-primary-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+    }
+
+    .result-date-num {
+      font-size: clamp(28px, 4.8vw, 36px);
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .result-date-words {
+      margin-top: 3px;
+      font-size: 14px;
+      color: var(--accent-dark);
+      font-weight: 500;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .metric-row {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      background: var(--surface-muted);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .metric-label {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .status-line {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      border: 1px solid transparent;
+    }
+
+    .status-line.reached {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success-text);
+    }
+
+    .status-line.today {
+      background: var(--orange-soft);
+      border-color: var(--orange-border);
+      color: var(--orange-dark);
+    }
+
+    .status-line.pending {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .status-line.warning {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+      margin-top: 0;
+    }
+
+    /* Сетка полей формы */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .field label .opt {
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="date"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input[type="text"]::placeholder {
+      color: #98a2ad;
+    }
+
+    input[type="text"]:focus,
+    input[type="date"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(0, 87, 163, 0.14);
+    }
+
+    /* Сегментный переключатель пола */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      padding: 3px;
+      height: 40px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented label {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented input:checked + label {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* Справочная таблица */
+    .tabs {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-muted);
+    }
+
+    .tab-btn {
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn + .tab-btn {
+      border-left: 1px solid var(--border-strong);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 500px;
+    }
+
+    th {
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr.highlight {
+      background: var(--accent-soft);
+    }
+
+    tbody tr.highlight td {
+      font-weight: 600;
+      color: var(--accent-dark);
+    }
+
+    tbody tr.highlight td:first-child {
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    /* Панель действий */
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 18px 0 22px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-muted);
+      border-color: #aeb7c1;
+    }
+
+    .btn-toggle.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-toggle.active:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+    }
+
+    .btn-danger-ghost {
+      color: var(--text-secondary);
+    }
+
+    .btn-danger-ghost:hover {
+      color: var(--orange-dark);
+      border-color: var(--orange-border);
+      background: var(--orange-soft);
+    }
+
+    /* Пояснительный блок «Как рассчитывается» (аккордеон) */
+    .notes-card {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      color: var(--text-secondary);
+      overflow: hidden;
+    }
+
+    .notes-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .notes-toggle:hover {
+      background: #f0f2f4;
+      color: var(--accent-dark);
+    }
+
+    .notes-chevron {
+      flex-shrink: 0;
+      color: var(--accent);
+      transition: transform 0.2s ease;
+    }
+
+    .notes-toggle[aria-expanded="true"] .notes-chevron {
+      transform: rotate(180deg);
+    }
+
+    .notes-body {
+      padding: 0 22px 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+
+    .notes-card ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .notes-card li + li {
+      margin-top: 5px;
+    }
+
+    .notes-card code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: #eceff2;
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--text);
+    }
+
+    /* Уведомление */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--text);
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Надёжный переключатель отображения справочной таблицы без конфликта с hidden */
+    #refTableSection {
+      display: none;
+    }
+
+    #refTableSection.is-open {
+      display: block;
+      animation: fadeSlideDown 0.2s ease-out;
+    }
+
+    @keyframes fadeSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .ref-section-animate {
+      animation: fadeSlideDown 0.2s ease-out;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Шапка -->
+    <header class="page-header">
+      <span class="rubric">Пенсионное обеспечение</span>
+      <h1>Расчёт возраста для выхода на пенсию</h1>
+      <p>Определение пенсионного возраста, даты возникновения права на пенсию по возрасту и минимального страхового стажа.</p>
+    </header>
+
+    <!-- Секция: Дата расчёта -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Дата расчёта</h2>
+      </div>
+      <div class="grid-2" style="align-items: center;">
+        <div class="field">
+          <label for="calcDate">Укажите дату расчёта</label>
+          <input type="date" id="calcDate" class="tabular" />
+        </div>
+        <p style="margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.45;">
+          Используется для определения статуса наступления права на пенсию. При необходимости дату можно изменить вручную.
+        </p>
+      </div>
+    </section>
+
+    <!-- Секция: Работник -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Работник</h2>
+      </div>
+      <div class="grid-3" style="margin-bottom: 12px;">
+        <div class="field">
+          <label for="lastName">Фамилия <span class="opt">(необязательно)</span></label>
+          <input type="text" id="lastName" value="Иванов" placeholder="Иванов" autocomplete="family-name" />
+        </div>
+        <div class="field">
+          <label for="firstName">Имя <span class="opt">(необязательно)</span></label>
+          <input type="text" id="firstName" value="Иван" placeholder="Иван" autocomplete="given-name" />
+        </div>
+        <div class="field">
+          <label for="middleName">Отчество <span class="opt">(если имеется)</span></label>
+          <input type="text" id="middleName" value="Иванович" placeholder="Иванович" autocomplete="additional-name" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Пол</label>
+          <div class="segmented" role="radiogroup" aria-label="Выбор пола">
+            <input type="radio" name="gender" id="genderMale" value="male" checked />
+            <label for="genderMale">Мужской</label>
+            <input type="radio" name="gender" id="genderFemale" value="female" />
+            <label for="genderFemale">Женский</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Секция: Дата рождения -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">Дата рождения</h2>
+      </div>
+      <p class="card-subtitle">
+        Дата возникновения права на пенсию рассчитывается путём прибавления пенсионного возраста (лет и месяцев) к дате рождения.
+      </p>
+      <div class="grid-2">
+        <div class="field">
+          <label for="birthDate">Укажите дату рождения</label>
+          <input type="date" id="birthDate" class="tabular" value="1962-05-11" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Выделенная карточка итогового результата -->
+    <section class="card result-card" aria-live="polite">
+      <div class="result-top-row">
+        <span class="result-kicker">Итог расчёта &middot; Право на пенсию</span>
+        <span class="result-person hidden" id="personBanner">
+          Работник: <strong id="personNameText"></strong>
+        </span>
+      </div>
+
+      <div id="resultContent">
+        <div class="result-layout">
+          <div class="result-primary">
+            <div class="result-primary-label">Дата возникновения права на пенсию</div>
+            <div class="result-date-num tabular" id="resDateNum">11.05.2025</div>
+            <div class="result-date-words" id="resDateWords">11 мая 2025 г.</div>
+          </div>
+
+          <div class="result-metrics">
+            <div class="metric-row">
+              <span class="metric-label">Пенсионный возраст</span>
+              <span class="metric-val tabular" id="resAge">63 года 0 мес.</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Минимальный страховой стаж</span>
+              <span class="metric-val tabular" id="resStage">20 лет 0 мес.</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Год выхода</span>
+              <span class="metric-val tabular" id="resExitYear">2025</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="status-line reached" id="statusBox">
+          <span id="statusText"></span>
+        </div>
+      </div>
+
+      <div id="resultWarning" class="status-line warning hidden"></div>
+    </section>
+
+    <!-- Панель действий -->
+    <div class="actions-bar">
+      <button type="button" class="btn btn-toggle" id="toggleTableBtn" aria-expanded="false" aria-controls="refTableSection">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line><line x1="9" y1="3" x2="9" y2="21"></line></svg>
+        <span id="toggleTableText">Показать справочную таблицу</span>
+      </button>
+      <button type="button" class="btn" id="copyBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+        Скопировать результат
+      </button>
+      <button type="button" class="btn btn-danger-ghost" id="clearBtn">
+        Очистить данные
+      </button>
+    </div>
+
+    <!-- Скрываемая секция: Справочная таблица -->
+    <section class="card" id="refTableSection">
+      <div class="card-header">
+        <h2 class="card-title">I. Справочная таблица пенсионного возраста и страхового стажа</h2>
+        <div class="tabs" role="tablist" aria-label="Пол для справочной таблицы">
+          <button type="button" class="tab-btn active" data-tab="male" role="tab" aria-selected="true">Мужской</button>
+          <button type="button" class="tab-btn" data-tab="female" role="tab" aria-selected="false">Женский</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Период рождения</th>
+              <th>Пенсионный возраст</th>
+              <th>Год выхода</th>
+              <th>Мин. страховой стаж</th>
+            </tr>
+          </thead>
+          <tbody id="refTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Пояснительный блок (скрыт по умолчанию, раскрывается по клику) -->
+    <aside class="notes-card">
+      <button type="button" class="notes-toggle" id="toggleNotesBtn" aria-expanded="false" aria-controls="notesBody">
+        <span>Как рассчитывается</span>
+        <svg class="notes-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <div id="notesBody" class="notes-body hidden">
+        <ul>
+          <li>Пересчёт выполняется мгновенно при любом изменении пола или даты рождения на основании данных листа «Информация» исходной таблицы.</li>
+          <li>При прибавлении месяцев к дате рождения учитывается фактическое количество дней в целевом месяце (например, <code>31.08</code> + 6 месяцев даёт последний день февраля).</li>
+          <li>Пример из исходной таблицы: мужчина, дата рождения <code>11.05.1962</code> &rarr; пенсионный возраст <strong>63 года 0 месяцев</strong>, дата выхода на пенсию <code>11.05.2025</code>, минимальный страховой стаж <strong>20 лет 0 месяцев</strong>.</li>
+          <li>Все вычисления происходят локально в вашем браузере без отправки данных на сервер.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">Результат скопирован</div>
+
+  <script>
+    (function () {
+      // Точные данные переходного периода из листа «Информация»
+      const RULES = {
+        male: [
+          { from: "1957-01-01", to: "1957-06-30", label: "01.01.1957 – 30.06.1957", ageY: 60, ageM: 6, exitYear: "2017",   stageY: 16, stageM: 0 },
+          { from: "1957-07-01", to: "1957-12-31", label: "01.07.1957 – 31.12.1957", ageY: 61, ageM: 0, exitYear: "2018",   stageY: 16, stageM: 6 },
+          { from: "1958-01-01", to: "1958-06-30", label: "01.01.1958 – 30.06.1958", ageY: 61, ageM: 6, exitYear: "2019",   stageY: 17, stageM: 0 },
+          { from: "1958-07-01", to: "1958-12-31", label: "01.07.1958 – 31.12.1958", ageY: 62, ageM: 0, exitYear: "2020",   stageY: 17, stageM: 6 },
+          { from: "1959-01-01", to: "1959-06-30", label: "01.01.1959 – 30.06.1959", ageY: 62, ageM: 6, exitYear: "2021",   stageY: 18, stageM: 0 },
+          { from: "1959-07-01", to: "1959-12-31", label: "01.07.1959 – 31.12.1959", ageY: 63, ageM: 0, exitYear: "2022",   stageY: 18, stageM: 6 },
+          { from: "1960-01-01", to: "1960-12-31", label: "01.01.1960 – 31.12.1960", ageY: 63, ageM: 0, exitYear: "2023",   stageY: 19, stageM: 0 },
+          { from: "1961-01-01", to: "1961-12-31", label: "01.01.1961 – 31.12.1961", ageY: 63, ageM: 0, exitYear: "2024",   stageY: 19, stageM: 6 },
+          { from: "1962-01-01", to: "1962-12-31", label: "01.01.1962 – 31.12.1962", ageY: 63, ageM: 0, exitYear: "2025",   stageY: 20, stageM: 0 },
+          { from: "1963-01-01", to: null,         label: "с 01.01.1963 и позже",    ageY: 63, ageM: 0, exitYear: ">2026",  stageY: 20, stageM: 0 }
+        ],
+        female: [
+          { from: "1962-01-01", to: "1962-06-30", label: "01.01.1962 – 30.06.1962", ageY: 55, ageM: 6, exitYear: "2017",        stageY: 16, stageM: 0 },
+          { from: "1962-07-01", to: "1962-12-31", label: "01.07.1962 – 31.12.1962", ageY: 56, ageM: 0, exitYear: "2018",        stageY: 16, stageM: 6 },
+          { from: "1963-01-01", to: "1963-06-30", label: "01.01.1963 – 30.06.1963", ageY: 56, ageM: 6, exitYear: "2019",        stageY: 17, stageM: 0 },
+          { from: "1963-07-01", to: "1963-12-31", label: "01.07.1963 – 31.12.1963", ageY: 57, ageM: 0, exitYear: "2020",        stageY: 17, stageM: 6 },
+          { from: "1964-01-01", to: "1964-06-30", label: "01.01.1964 – 30.06.1964", ageY: 57, ageM: 6, exitYear: "2021",        stageY: 18, stageM: 0 },
+          { from: "1964-07-01", to: "1964-12-31", label: "01.07.1964 – 31.12.1964", ageY: 58, ageM: 0, exitYear: "2022",        stageY: 18, stageM: 6 },
+          { from: "1965-01-01", to: "1965-12-31", label: "01.01.1965 – 31.12.1965", ageY: 58, ageM: 0, exitYear: "2023",        stageY: 19, stageM: 0 },
+          { from: "1966-01-01", to: "1966-12-31", label: "01.01.1966 – 31.12.1966", ageY: 58, ageM: 0, exitYear: "2024",        stageY: 19, stageM: 6 },
+          { from: "1967-01-01", to: null,         label: "с 01.01.1967 и позже",    ageY: 58, ageM: 0, exitYear: "2025 / >2026", stageY: 20, stageM: 0 }
+        ]
+      };
+
+      const MONTHS_GENITIVE = [
+        "января", "февраля", "марта", "апреля", "мая", "июня",
+        "июля", "августа", "сентября", "октября", "ноября", "декабря"
+      ];
+
+      // Ссылки на элементы DOM
+      const calcDateInput = document.getElementById("calcDate");
+      const lastNameInput = document.getElementById("lastName");
+      const firstNameInput = document.getElementById("firstName");
+      const middleNameInput = document.getElementById("middleName");
+      const birthDateInput = document.getElementById("birthDate");
+      const genderRadios = document.querySelectorAll('input[name="gender"]');
+
+      const personBanner = document.getElementById("personBanner");
+      const personNameText = document.getElementById("personNameText");
+      const resultContent = document.getElementById("resultContent");
+      const resultWarning = document.getElementById("resultWarning");
+      const resDateNum = document.getElementById("resDateNum");
+      const resDateWords = document.getElementById("resDateWords");
+      const resAge = document.getElementById("resAge");
+      const resStage = document.getElementById("resStage");
+      const resExitYear = document.getElementById("resExitYear");
+      const statusBox = document.getElementById("statusBox");
+      const statusText = document.getElementById("statusText");
+
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const refTableBody = document.getElementById("refTableBody");
+      const refTableSection = document.getElementById("refTableSection");
+      const toggleTableBtn = document.getElementById("toggleTableBtn");
+      const toggleTableText = document.getElementById("toggleTableText");
+      const copyBtn = document.getElementById("copyBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const toggleNotesBtn = document.getElementById("toggleNotesBtn");
+      const notesBody = document.getElementById("notesBody");
+      const toast = document.getElementById("toast");
+
+      let currentTab = "male";
+      let lastMatchedIndex = -1;
+      let lastSummaryText = "";
+
+      function pluralize(n, one, few, many) {
+        const mod100 = Math.abs(n) % 100;
+        const mod10 = mod100 % 10;
+        if (mod100 > 10 && mod100 < 20) return many;
+        if (mod10 > 1 && mod10 < 5) return few;
+        if (mod10 === 1) return one;
+        return many;
+      }
+
+      function formatYearsMonths(y, m) {
+        return y + " " + pluralize(y, "год", "года", "лет") + " " + m + " мес.";
+      }
+
+      function pad2(num) {
+        return String(num).padStart(2, "0");
+      }
+
+      function formatDateNum(date) {
+        return pad2(date.getDate()) + "." + pad2(date.getMonth() + 1) + "." + date.getFullYear();
+      }
+
+      function formatDateWords(date) {
+        return date.getDate() + " " + MONTHS_GENITIVE[date.getMonth()] + " " + date.getFullYear() + " г.";
+      }
+
+      // Получение текущей локальной даты в формате YYYY-MM-DD
+      function getTodayIso() {
+        const now = new Date();
+        return now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+      }
+
+      // Преобразование строки YYYY-MM-DD в локальный объект Date
+      function parseIsoDate(isoDate) {
+        const parts = isoDate.split("-").map(Number);
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      // Прибавление лет и месяцев с учётом количества дней в целевом месяце
+      function addYearsMonths(isoDate, addYears, addMonths) {
+        const parts = isoDate.split("-").map(Number);
+        const year = parts[0];
+        const month = parts[1] - 1;
+        const day = parts[2];
+
+        const totalMonths = year * 12 + month + addYears * 12 + addMonths;
+        const targetYear = Math.floor(totalMonths / 12);
+        const targetMonth = totalMonths % 12;
+        const maxDayInTarget = new Date(targetYear, targetMonth + 1, 0).getDate();
+        const targetDay = Math.min(day, maxDayInTarget);
+
+        return new Date(targetYear, targetMonth, targetDay);
+      }
+
+      // Разница между двумя датами в годах, месяцах и днях
+      function diffDates(fromDate, toDate) {
+        let years = toDate.getFullYear() - fromDate.getFullYear();
+        let months = toDate.getMonth() - fromDate.getMonth();
+        let days = toDate.getDate() - fromDate.getDate();
+
+        if (days < 0) {
+          months -= 1;
+          const prevMonthDays = new Date(toDate.getFullYear(), toDate.getMonth(), 0).getDate();
+          days += prevMonthDays;
+        }
+        if (months < 0) {
+          years -= 1;
+          months += 12;
+        }
+        return { years, months, days };
+      }
+
+      function formatDiff(diff) {
+        const parts = [];
+        if (diff.years > 0) parts.push(diff.years + " " + pluralize(diff.years, "год", "года", "лет"));
+        if (diff.months > 0) parts.push(diff.months + " " + pluralize(diff.months, "месяц", "месяца", "месяцев"));
+        if (diff.days > 0 || parts.length === 0) {
+          parts.push(diff.days + " " + pluralize(diff.days, "день", "дня", "дней"));
+        }
+        return parts.join(" ");
+      }
+
+      function getSelectedGender() {
+        return document.getElementById("genderFemale").checked ? "female" : "male";
+      }
+
+      function findRule(gender, isoDate) {
+        const list = RULES[gender];
+        for (let i = 0; i < list.length; i++) {
+          const r = list[i];
+          if (isoDate >= r.from && (r.to === null || isoDate <= r.to)) {
+            return { rule: r, index: i };
+          }
+        }
+        return { rule: null, index: -1 };
+      }
+
+      function renderReferenceTable() {
+        const list = RULES[currentTab];
+        const activeGender = getSelectedGender();
+        refTableBody.innerHTML = "";
+
+        list.forEach(function (item, idx) {
+          const tr = document.createElement("tr");
+          if (currentTab === activeGender && idx === lastMatchedIndex) {
+            tr.className = "highlight";
+          }
+          tr.innerHTML =
+            "<td>" + item.label + "</td>" +
+            "<td>" + formatYearsMonths(item.ageY, item.ageM) + "</td>" +
+            "<td>" + item.exitYear + "</td>" +
+            "<td>" + formatYearsMonths(item.stageY, item.stageM) + "</td>";
+          refTableBody.appendChild(tr);
+        });
+      }
+
+      function setActiveTab(tab) {
+        currentTab = tab;
+        tabBtns.forEach(function (btn) {
+          const isActive = btn.dataset.tab === tab;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-selected", String(isActive));
+        });
+        renderReferenceTable();
+      }
+
+      function calculate() {
+        const gender = getSelectedGender();
+        const isoDate = birthDateInput.value;
+        const fio = [
+          lastNameInput.value.trim(),
+          firstNameInput.value.trim(),
+          middleNameInput.value.trim()
+        ].filter(Boolean).join(" ");
+
+        if (fio) {
+          personNameText.textContent = fio;
+          personBanner.classList.remove("hidden");
+        } else {
+          personBanner.classList.add("hidden");
+        }
+
+        if (!isoDate) {
+          resultContent.classList.add("hidden");
+          resultWarning.textContent = "Укажите дату рождения для расчёта даты выхода на пенсию.";
+          resultWarning.classList.remove("hidden");
+          lastMatchedIndex = -1;
+          lastSummaryText = "";
+          setActiveTab(gender);
+          return;
+        }
+
+        const { rule, index } = findRule(gender, isoDate);
+        lastMatchedIndex = index;
+
+        if (!rule) {
+          resultContent.classList.add("hidden");
+          if (gender === "male") {
+            resultWarning.textContent = "Дата рождения выходит за пределы таблицы переходного периода: для мужчин расчёт предусмотрен с 01.01.1957 и позже.";
+          } else {
+            resultWarning.textContent = "Дата рождения выходит за пределы таблицы переходного периода: для женщин расчёт предусмотрен с 01.01.1962 и позже.";
+          }
+          resultWarning.classList.remove("hidden");
+          lastSummaryText = "";
+          setActiveTab(gender);
+          return;
+        }
+
+        const pensionDate = addYearsMonths(isoDate, rule.ageY, rule.ageM);
+        const calcIso = calcDateInput.value || getTodayIso();
+        const today = parseIsoDate(calcIso);
+
+        const dateNumText = formatDateNum(pensionDate);
+        const dateWordsText = formatDateWords(pensionDate);
+        const ageText = formatYearsMonths(rule.ageY, rule.ageM);
+        const stageText = formatYearsMonths(rule.stageY, rule.stageM);
+
+        resDateNum.textContent = dateNumText;
+        resDateWords.textContent = dateWordsText;
+        resAge.textContent = ageText;
+        resStage.textContent = stageText;
+        resExitYear.textContent = rule.exitYear;
+
+        let statusStr = "";
+        if (pensionDate.getTime() < today.getTime()) {
+          const past = diffDates(pensionDate, today);
+          statusBox.className = "status-line reached";
+          statusStr = "Право на пенсию наступило (" + formatDiff(past) + " назад).";
+        } else if (pensionDate.getTime() === today.getTime()) {
+          statusBox.className = "status-line today";
+          statusStr = "Право на пенсию наступает сегодня!";
+        } else {
+          const left = diffDates(today, pensionDate);
+          statusBox.className = "status-line pending";
+          statusStr = "До выхода на пенсию осталось: " + formatDiff(left) + ".";
+        }
+        statusText.textContent = statusStr;
+
+        resultWarning.classList.add("hidden");
+        resultContent.classList.remove("hidden");
+
+        const birthParts = isoDate.split("-");
+        const birthFormatted = birthParts[2] + "." + birthParts[1] + "." + birthParts[0];
+        const calcFormatted = formatDateNum(today);
+        lastSummaryText = [
+          "Расчёт даты выхода на пенсию",
+          "Дата расчёта: " + calcFormatted,
+          fio ? "Работник: " + fio : null,
+          "Пол: " + (gender === "male" ? "Мужской" : "Женский"),
+          "Дата рождения: " + birthFormatted,
+          "Дата возникновения права на пенсию: " + dateNumText + " (" + dateWordsText + ")",
+          "Пенсионный возраст: " + ageText,
+          "Минимальный страховой стаж: " + stageText,
+          "Год выхода: " + rule.exitYear,
+          "Статус: " + statusStr
+        ].filter(Boolean).join("\n");
+
+        setActiveTab(gender);
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(function () {
+          toast.classList.remove("show");
+        }, 2200);
+      }
+
+      function copyToClipboard(text) {
+        if (!text) {
+          showToast("Нет данных для копирования");
+          return;
+        }
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.top = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          showToast("Результат скопирован");
+        } catch (err) {
+          showToast("Не удалось скопировать");
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // Обработчики событий
+      calcDateInput.addEventListener("change", calculate);
+      calcDateInput.addEventListener("input", calculate);
+
+      genderRadios.forEach(function (r) {
+        r.addEventListener("change", calculate);
+      });
+
+      birthDateInput.addEventListener("change", calculate);
+      birthDateInput.addEventListener("input", calculate);
+
+      [lastNameInput, firstNameInput, middleNameInput].forEach(function (input) {
+        input.addEventListener("input", calculate);
+      });
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setActiveTab(btn.dataset.tab);
+        });
+      });
+
+      toggleTableBtn.addEventListener("click", function () {
+        const isOpen = refTableSection.classList.toggle("is-open");
+        toggleTableBtn.classList.toggle("active", isOpen);
+        toggleTableBtn.setAttribute("aria-expanded", String(isOpen));
+        toggleTableText.textContent = isOpen
+          ? "Скрыть справочную таблицу"
+          : "Показать справочную таблицу";
+      });
+
+      toggleNotesBtn.addEventListener("click", function () {
+        const isHidden = notesBody.classList.contains("hidden");
+        if (isHidden) {
+          notesBody.classList.remove("hidden");
+          notesBody.classList.remove("ref-section-animate");
+          void notesBody.offsetWidth;
+          notesBody.classList.add("ref-section-animate");
+          toggleNotesBtn.setAttribute("aria-expanded", "true");
+        } else {
+          notesBody.classList.add("hidden");
+          toggleNotesBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      copyBtn.addEventListener("click", function () {
+        copyToClipboard(lastSummaryText);
+      });
+
+      clearBtn.addEventListener("click", function () {
+        calcDateInput.value = getTodayIso();
+        lastNameInput.value = "";
+        firstNameInput.value = "";
+        middleNameInput.value = "";
+        document.getElementById("genderMale").checked = true;
+        birthDateInput.value = "";
+        calculate();
+      });
+
+      // Подстановка текущей даты и первичный расчёт
+      calcDateInput.value = getTodayIso();
+      calculate();
+    })();
+  </script>
+</body>
+</html>
